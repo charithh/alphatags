@@ -113,10 +113,24 @@ Return only a JSON array of strings, like: ["tag1", "tag2", "tag3", "tag4", "tag
                 content = content[:-3]
             content = content.strip()
             
+            # Try parsing the entire content as JSON first
             data = json.loads(content)
             if isinstance(data, list):
                 return [str(item) for item in data]
         except (json.JSONDecodeError, KeyError):
+            # Look for JSON array in the response text
+            import re
+            json_match = re.search(r'\[.*?\]', content, re.DOTALL)
+            if json_match:
+                try:
+                    json_str = json_match.group(0)
+                    data = json.loads(json_str)
+                    if isinstance(data, list):
+                        return [str(item) for item in data]
+                except json.JSONDecodeError:
+                    pass
+            
+            # Fallback to line parsing
             lines = content.strip().split('\n')
             suggestions = []
             for line in lines:
@@ -125,7 +139,7 @@ Return only a JSON array of strings, like: ["tag1", "tag2", "tag3", "tag4", "tag
                     clean_line = re.sub(r'^[-*•]\s*', '', line)
                     clean_line = re.sub(r'^"\s*|\s*"$', '', clean_line)
                     clean_line = re.sub(r'^[\d.]+\s*', '', clean_line)
-                    if clean_line:
+                    if clean_line and not clean_line.lower().startswith('here are'):
                         suggestions.append(clean_line)
             return suggestions[:5]
         

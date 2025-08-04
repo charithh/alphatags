@@ -14,6 +14,7 @@ def main():
 Examples:
   python cli.py -t "tech" -b "Tech Solutions Inc"
   python cli.py -t "abc123" -b "ABC Company" --suggest
+  python cli.py -t "foodtech" -b "infineIT Solutions" --anthropic-key YOUR_KEY
   python cli.py --interactive
         """
     )
@@ -26,8 +27,8 @@ Examples:
                        help='Run in interactive mode')
     parser.add_argument('--min-score', type=float, default=0.3,
                        help='Minimum relevance score (default: 0.3)')
+    parser.add_argument('--anthropic-key', help='Anthropic API key for LLM suggestions (recommended)')
     parser.add_argument('--openai-key', help='OpenAI API key for LLM suggestions')
-    parser.add_argument('--anthropic-key', help='Anthropic API key for LLM suggestions')
     parser.add_argument('--llm-model', help='LLM model to use (e.g., gpt-3.5-turbo, claude-3-haiku-20240307)')
     
     args = parser.parse_args()
@@ -37,18 +38,18 @@ Examples:
     llm_api_key = None
     llm_model = args.llm_model
     
-    if args.openai_key:
-        llm_provider = "openai"
-        llm_api_key = args.openai_key
-    elif args.anthropic_key:
+    if args.anthropic_key:
         llm_provider = "anthropic"
         llm_api_key = args.anthropic_key
-    elif os.getenv('OPENAI_API_KEY'):
+    elif args.openai_key:
         llm_provider = "openai"
-        llm_api_key = os.getenv('OPENAI_API_KEY')
+        llm_api_key = args.openai_key
     elif os.getenv('ANTHROPIC_API_KEY'):
         llm_provider = "anthropic"
         llm_api_key = os.getenv('ANTHROPIC_API_KEY')
+    elif os.getenv('OPENAI_API_KEY'):
+        llm_provider = "openai"
+        llm_api_key = os.getenv('OPENAI_API_KEY')
     
     validator = AlphaTagValidator(llm_provider, llm_api_key, llm_model)
     validator.min_relevance_score = args.min_score
@@ -128,7 +129,7 @@ def print_suggestions(result, business_name):
             print(f"  - {suggestion}")
     
     if not suggestions and not llm_suggestions:
-        print("\nNo suggestions available. Consider setting up LLM integration with --openai-key or --anthropic-key.")
+        print("\nNo suggestions available. Consider setting up LLM integration with --anthropic-key or --openai-key.")
 
 
 if __name__ == '__main__':

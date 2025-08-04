@@ -5,7 +5,7 @@ from llm_suggester import LLMTagSuggester
 
 
 class AlphaTagValidator:
-    def __init__(self, llm_provider: str = "openai", llm_api_key: Optional[str] = None, llm_model: Optional[str] = None):
+    def __init__(self, llm_provider: str = "anthropic", llm_api_key: Optional[str] = None, llm_model: Optional[str] = None):
         self.min_tag_length = 2
         self.max_tag_length = 20
         self.min_relevance_score = 0.3

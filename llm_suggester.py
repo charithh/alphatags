@@ -15,21 +15,21 @@ except ImportError:
 
 
 class LLMTagSuggester:
-    def __init__(self, provider: str = "openai", api_key: Optional[str] = None, model: Optional[str] = None):
+    def __init__(self, provider: str = "anthropic", api_key: Optional[str] = None, model: Optional[str] = None):
         self.provider = provider.lower()
         self.api_key = api_key
         
-        if self.provider == "openai":
+        if self.provider == "anthropic":
+            self.model = model or "claude-3-haiku-20240307"
+            if ANTHROPIC_AVAILABLE and api_key:
+                self.client = anthropic.Anthropic(api_key=api_key)
+            else:
+                self.client = None
+        elif self.provider == "openai":
             self.model = model or "gpt-3.5-turbo"
             if OPENAI_AVAILABLE and api_key:
                 openai.api_key = api_key
                 self.client = openai.OpenAI(api_key=api_key)
-            else:
-                self.client = None
-        elif self.provider == "anthropic":
-            self.model = model or "claude-3-haiku-20240307"
-            if ANTHROPIC_AVAILABLE and api_key:
-                self.client = anthropic.Anthropic(api_key=api_key)
             else:
                 self.client = None
         else:
@@ -72,7 +72,18 @@ Return only a JSON array of strings, like: ["tag1", "tag2", "tag3", "tag4", "tag
         prompt = self._create_prompt(business_name, failed_tag, num_suggestions)
         
         try:
-            if self.provider == "openai":
+            if self.provider == "anthropic":
+                response = self.client.messages.create(
+                    model=self.model,
+                    max_tokens=200,
+                    messages=[
+                        {"role": "user", "content": f"You are a branding expert that creates relevant alphanumeric tags for businesses. Return only valid JSON arrays.\n\n{prompt}"}
+                    ],
+                    temperature=0.7
+                )
+                content = response.content[0].text.strip()
+            
+            elif self.provider == "openai":
                 response = self.client.chat.completions.create(
                     model=self.model,
                     messages=[
@@ -83,17 +94,6 @@ Return only a JSON array of strings, like: ["tag1", "tag2", "tag3", "tag4", "tag
                     temperature=0.7
                 )
                 content = response.choices[0].message.content.strip()
-            
-            elif self.provider == "anthropic":
-                response = self.client.messages.create(
-                    model=self.model,
-                    max_tokens=200,
-                    messages=[
-                        {"role": "user", "content": prompt}
-                    ],
-                    temperature=0.7
-                )
-                content = response.content[0].text.strip()
             
             suggestions = self._parse_response(content)
             if suggestions:
